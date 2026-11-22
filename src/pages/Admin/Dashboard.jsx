@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import { useApi } from '../../utils/useApi';
 import { dashboardApi } from '../../utils/api';
+import { useSocket } from '../../context/SocketContext';
+import { useToast } from '../../components/common/Toaster';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 
@@ -46,6 +48,8 @@ export default function Dashboard() {
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate]     = useState(today);
   const { data: res, loading, execute: load } = useApi(dashboardApi.getSummary);
+  const { lastEvent } = useSocket();
+  const { toast } = useToast();
   const d = res?.data || {};
   const fuel   = d.fuel        || {};
   const txns   = d.transactions || {};
@@ -55,6 +59,26 @@ export default function Dashboard() {
   useEffect(() => { 
     load({ from_date: fromDate, to_date: toDate }); 
   }, [fromDate, toDate, load]);
+
+  // Real-time forecourt event listener: auto-refresh metrics
+  useEffect(() => {
+    if (!lastEvent) return;
+    const realtimeEvents = [
+      'SHIFT_SAVED', 'SHIFT_DELETED',
+      'TRANSACTION_CREATED', 'TRANSACTION_UPDATED', 'TRANSACTION_DELETED',
+      'LOAN_TRANSACTION_CREATED', 'LOAN_TRANSACTION_DELETED',
+    ];
+    if (realtimeEvents.includes(lastEvent.type)) {
+      load({ from_date: fromDate, to_date: toDate });
+      if (lastEvent.type === 'SHIFT_SAVED') {
+        toast?.(`⚡ Forecourt Sync: Shift for ${lastEvent.data?.date || 'today'} updated`, 'success');
+      } else if (lastEvent.type === 'TRANSACTION_CREATED') {
+        toast?.(`⚡ Forecourt Sync: New voucher ₹${lastEvent.data?.amount || ''} recorded`, 'success');
+      } else if (lastEvent.type === 'LOAN_TRANSACTION_CREATED') {
+        toast?.(`⚡ Forecourt Sync: Loan EMI payment of ₹${lastEvent.data?.amount || ''} recorded`, 'success');
+      }
+    }
+  }, [lastEvent, fromDate, toDate, load, toast]);
 
   // Fuel cards with IOCL color accents
   const fuelCards = [
