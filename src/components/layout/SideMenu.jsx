@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import {
   LayoutDashboard, Settings, BookOpen,
   HandCoins, FileBarChart2, ChevronDown,
@@ -39,6 +40,7 @@ const menuItems = [
   {
     label: 'Master',
     icon:  Settings,
+    adminOnly: true, // Only accessible and visible to ADMIN accounts
     children: [
       { label: 'Categories', path: '/admin/master/categories' },
       { label: 'Users',      path: '/admin/master/users' },
@@ -48,8 +50,8 @@ const menuItems = [
 ];
 
 // Returns the label of the parent group whose child matches the current path
-function activeGroup(pathname) {
-  const match = menuItems.find((item) =>
+function activeGroup(pathname, items = menuItems) {
+  const match = items.find((item) =>
     item.children?.some((child) => pathname.startsWith(child.path))
   );
   return match?.label ?? null;
@@ -57,7 +59,15 @@ function activeGroup(pathname) {
 
 export default function SideMenu({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
   const location = useLocation();
-  const currentGroup = activeGroup(location.pathname);
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
+
+  // Filter out admin-only items (e.g. Master) for STAFF users
+  const visibleMenuItems = useMemo(() => {
+    return menuItems.filter((item) => !item.adminOnly || isAdmin);
+  }, [isAdmin]);
+
+  const currentGroup = activeGroup(location.pathname, visibleMenuItems);
 
   // Derived state: tracks user manual toggle, resets when path changes
   const [manualMenu, setManualMenu] = useState(null);
@@ -122,7 +132,7 @@ export default function SideMenu({ collapsed, setCollapsed, mobileOpen, setMobil
 
       {/* Menu */}
       <nav className="sidebar-menu" aria-label="Main navigation">
-        {menuItems.map((item) => (
+        {visibleMenuItems.map((item) => (
           <div key={item.label} className="sidebar-group">
             {!item.children ? (
               <NavLink

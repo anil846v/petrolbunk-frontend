@@ -3,6 +3,7 @@ import { Pencil, Trash2, TrendingUp, TrendingDown, Minus, HandCoins, Download, B
 import { useListPage } from '../../../hooks/useListPage';
 import { useApi } from '../../../utils/useApi';
 import { useToast } from '../../../components/common/Toaster';
+import { useSocket } from '../../../context/SocketContext';
 import { exportToCsv } from '../../../utils/exportToCsv';
 import { transactionApi } from '../../../utils/api';
 import { useCategories } from '../../../hooks/useCategories';
@@ -61,9 +62,24 @@ export default function Daybook() {
   const summary = summaryRes?.data || {};
 
   const { from_date, to_date } = list.params;
+  const { lastEvent } = useSocket();
+
   useEffect(() => {
     loadSummary({ from_date, to_date });
   }, [from_date, to_date, loadSummary]);
+
+  // Real-time forecourt event listener: sync Day Book ledger automatically
+  useEffect(() => {
+    if (!lastEvent) return;
+    const relevantEvents = [
+      'TRANSACTION_CREATED', 'TRANSACTION_UPDATED', 'TRANSACTION_DELETED',
+      'SHIFT_SAVED', 'SHIFT_DELETED', 'LOAN_TRANSACTION_CREATED', 'LOAN_TRANSACTION_DELETED',
+    ];
+    if (relevantEvents.includes(lastEvent.type)) {
+      list.refresh();
+      loadSummary({ from_date, to_date });
+    }
+  }, [lastEvent, from_date, to_date, loadSummary]);
 
   // Cached Category and vendor options (in-memory cache — 0 duplicate network calls!)
   const { options: catOptions, loading: catLoading } = useCategories();

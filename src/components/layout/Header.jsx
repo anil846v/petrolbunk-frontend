@@ -2,12 +2,14 @@ import { useState, useRef, useEffect } from "react";
 import { Bell, UserCircle, LogOut, Menu } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useSocket } from "../../context/SocketContext";
 import { getFileUrl } from "../../utils/api";
 import Loader from "../common/Loader";
 
 export default function Header({ setMobileOpen }) {
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const { logout, user } = useAuth();
+    const { isConnected } = useSocket();
     const navigate = useNavigate();
     const [loggingOut, setLoggingOut] = useState(false);
     const menuRef = useRef(null);
@@ -53,7 +55,20 @@ export default function Header({ setMobileOpen }) {
                     <span className="inline sm:hidden font-bold">Petrol Bunk</span>
                 </h2>
             </div>
-            <div className="header-right">
+            <div className="header-right flex items-center gap-2 sm:gap-3">
+                {/* Real-Time Forecourt Live Status */}
+                <div
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${
+                        isConnected
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : "bg-amber-50 text-amber-700 border-amber-200"
+                    }`}
+                    title={isConnected ? "Forecourt Live Sync Connected" : "Connecting to Forecourt Live Feed..."}
+                >
+                    <span className={`w-2 h-2 rounded-full ${isConnected ? "bg-emerald-500 animate-pulse" : "bg-amber-400"}`} />
+                    <span className="hidden md:inline">{isConnected ? "Forecourt Live" : "Connecting..."}</span>
+                </div>
+
                 <button className="header-icon-btn" aria-label="Notifications">
                     <Bell size={20} className="header-icon" />
                 </button>
