@@ -46,6 +46,7 @@ export function SocketProvider({ children }) {
     const handleTxnUpdated = (data) => setLastEvent({ type: 'TRANSACTION_UPDATED', data });
     const handleTxnDeleted = (data) => setLastEvent({ type: 'TRANSACTION_DELETED', data });
     const handleLoanTxnCreated = (data) => setLastEvent({ type: 'LOAN_TRANSACTION_CREATED', data });
+    const handleReportReady = (data) => setLastEvent({ type: 'REPORT_READY', data });
 
     socket.on('SHIFT_SAVED', handleShiftSaved);
     socket.on('SHIFT_DELETED', handleShiftDeleted);
@@ -53,6 +54,7 @@ export function SocketProvider({ children }) {
     socket.on('TRANSACTION_UPDATED', handleTxnUpdated);
     socket.on('TRANSACTION_DELETED', handleTxnDeleted);
     socket.on('LOAN_TRANSACTION_CREATED', handleLoanTxnCreated);
+    socket.on('REPORT_READY', handleReportReady);
 
     return () => {
       socket.off('SHIFT_SAVED', handleShiftSaved);
@@ -61,6 +63,7 @@ export function SocketProvider({ children }) {
       socket.off('TRANSACTION_UPDATED', handleTxnUpdated);
       socket.off('TRANSACTION_DELETED', handleTxnDeleted);
       socket.off('LOAN_TRANSACTION_CREATED', handleLoanTxnCreated);
+      socket.off('REPORT_READY', handleReportReady);
       socket.disconnect();
     };
   }, []);

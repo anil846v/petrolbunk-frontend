@@ -168,4 +168,6 @@ export const reportApi = {
   loansInterest:  ()                => get('/reports/loans/interest'),
   vendorLedger:   (vendorId, params)=> get(`/reports/vendor/${vendorId}/ledger`, params),
   categoryWise:   (params)          => get('/reports/transactions/category-wise', params),
+  queueExport:    (data)            => post('/reports/queue-export', data),
+  queueStatus:    (jobId)           => get(`/reports/queue-status/${jobId}`),
 };

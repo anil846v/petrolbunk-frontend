@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   FileBarChart, Download, Fuel, Wallet, 
   Smartphone, CreditCard, Building2, TrendingUp, TrendingDown, 
-  Layers, PieChart, ArrowUpRight, ArrowDownRight
+  Layers, PieChart, ArrowUpRight, ArrowDownRight, Zap, CheckCircle
 } from 'lucide-react';
 import { useApi } from '../../../utils/useApi';
-import { reportApi } from '../../../utils/api';
+import { reportApi, getFileUrl } from '../../../utils/api';
+import { useToast } from '../../../components/common/Toaster';
+import { useSocket } from '../../../context/SocketContext';
 import { exportToCsv } from '../../../utils/exportToCsv';
 import PageHeader from '../../../components/common/PageHeader';
 import Card from '../../../components/common/Card';
@@ -50,6 +52,11 @@ export default function MonthlyReport() {
   const [from, setFrom] = useState(firstOfMonth());
   const [to, setTo]     = useState(today());
   const [activeTab, setActiveTab] = useState('overview');
+  const [queueing, setQueueing] = useState(false);
+  const [readyReport, setReadyReport] = useState(null);
+
+  const { lastEvent } = useSocket();
+  const { toast } = useToast();
 
   const { data: res, loading, execute: generate } = useApi(reportApi.monthly);
   const report = res?.data || null;
@@ -58,6 +65,28 @@ export default function MonthlyReport() {
     if (!from || !to) return;
     generate({ from_date: from, to_date: to });
   };
+
+  // BullMQ Asynchronous Task Handler
+  const handleQueueBackgroundExport = async () => {
+    if (!from || !to) return;
+    setQueueing(true);
+    try {
+      await reportApi.queueExport({ from_date: from, to_date: to });
+      toast('⚡ Task Queued: BullMQ worker is compiling full CA Audit in the background...', 'success', 5000);
+    } catch (err) {
+      toast(err.message || 'Failed to queue report', 'error');
+    } finally {
+      setQueueing(false);
+    }
+  };
+
+  // Real-time WebSocket listener: fires when background worker finishes
+  useEffect(() => {
+    if (lastEvent?.type === 'REPORT_READY') {
+      setReadyReport(lastEvent.data);
+      toast(`✅ BullMQ Worker finished! ${lastEvent.data?.filename} is ready to download`, 'success', 8000);
+    }
+  }, [lastEvent, toast]);
 
   // Quick Preset Handlers
   const handlePreset = (type) => {
@@ -256,14 +285,46 @@ export default function MonthlyReport() {
         subtitle="Forecourt 4-way collections, fuel throughput, operational expenses, and net profit audit"
         icon={FileBarChart}
         action={
-          report && (
-            <Button variant="outline" onClick={handleExportCsv} title="Export current report tab to Excel/CSV">
-              <Download size={16} className="mr-1.5 text-primary" />
-              Export Statement (CSV)
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={handleQueueBackgroundExport}
+              disabled={queueing}
+              className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 text-xs font-semibold"
+              title="Compile full CA Tax Audit statement in background using Redis & BullMQ"
+            >
+              <Zap size={14} className="mr-1 text-emerald-600" />
+              {queueing ? 'Queueing Task...' : '⚡ Background CA Audit (BullMQ)'}
             </Button>
-          )
+            {report && (
+              <Button variant="outline" onClick={handleExportCsv} title="Export current report tab to Excel/CSV">
+                <Download size={16} className="mr-1.5 text-primary" />
+                Export Statement (CSV)
+              </Button>
+            )}
+          </div>
         }
       />
+
+      {/* Real-Time BullMQ Report Notification Banner */}
+      {readyReport && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-6 flex flex-wrap items-center justify-between gap-3 animate-slide-in">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle size={20} className="text-emerald-600 flex-shrink-0" />
+            <div>
+              <p className="text-sm font-bold text-emerald-900">{readyReport.reportTitle} Ready</p>
+              <p className="text-xs text-emerald-700">Compiled asynchronously by BullMQ • File: {readyReport.filename}</p>
+            </div>
+          </div>
+          <a
+            href={getFileUrl(readyReport.downloadUrl)}
+            download
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-all"
+          >
+            <Download size={14} /> Download Audit CSV
+          </a>
+        </div>
+      )}
 
       {/* Date Filter & Preset Bar */}
       <div className="bg-white rounded-xl border border-neutral-border shadow-sm p-4 sm:p-5 mb-6">

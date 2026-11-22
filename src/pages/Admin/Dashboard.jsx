@@ -77,6 +77,8 @@ export default function Dashboard() {
       } else if (lastEvent.type === 'LOAN_TRANSACTION_CREATED') {
         toast?.(`⚡ Forecourt Sync: Loan EMI payment of ₹${lastEvent.data?.amount || ''} recorded`, 'success');
       }
+    } else if (lastEvent.type === 'REPORT_READY') {
+      toast?.(`📄 CA Report Ready: ${lastEvent.data?.filename}`, 'success');
     }
   }, [lastEvent, fromDate, toDate, load, toast]);
 
