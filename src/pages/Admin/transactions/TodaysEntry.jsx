@@ -106,7 +106,9 @@ export default function TodaysEntry() {
   // Fetch record for selected date with loading spinner
   useEffect(() => {
     let ignore = false;
-    setSheetLoading(true);
+    queueMicrotask(() => {
+      if (!ignore) setSheetLoading(true);
+    });
     dailyDaybookApi.getByDate(date).then(res => {
       if (ignore) return;
       const data = res?.data?.entry || {};

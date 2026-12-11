@@ -83,7 +83,9 @@ export default function MonthlyReport() {
   // Real-time WebSocket listener: fires when background worker finishes
   useEffect(() => {
     if (lastEvent?.type === 'REPORT_READY') {
-      setReadyReport(lastEvent.data);
+      queueMicrotask(() => {
+        setReadyReport(lastEvent.data);
+      });
       toast(`✅ BullMQ Worker finished! ${lastEvent.data?.filename} is ready to download`, 'success', 8000);
     }
   }, [lastEvent, toast]);

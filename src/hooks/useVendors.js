@@ -26,7 +26,9 @@ export function useVendors(type) {
   }, [type, initialCached]);
 
   useEffect(() => {
-    load();
+    queueMicrotask(() => {
+      load();
+    });
   }, [load]);
 
   const refresh = useCallback(() => {

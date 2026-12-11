@@ -26,7 +26,9 @@ export function useLoans() {
   }, [initialCached]);
 
   useEffect(() => {
-    load();
+    queueMicrotask(() => {
+      load();
+    });
   }, [load]);
 
   const refresh = useCallback(() => {

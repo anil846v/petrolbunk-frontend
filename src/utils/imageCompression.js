@@ -60,6 +60,6 @@ export async function compressProfileImage(file) {
     return compressedFile;
   } catch (error) {
     console.error('Image compression failed:', error);
-    throw new Error('Failed to compress image. Please try another image.');
+    throw new Error('Failed to compress image. Please try another image.', { cause: error });
   }
 }

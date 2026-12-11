@@ -50,10 +50,12 @@ export default function Login() {
     const qEmail = searchParams.get('reset_email');
     const qOtp   = searchParams.get('otp');
     if (qEmail || qOtp) {
-      if (qEmail) setResetEmail(qEmail);
-      if (qOtp)   setResetOtp(qOtp);
-      setForgotStep('verify_otp');
-      setForgotOpen(true);
+      queueMicrotask(() => {
+        if (qEmail) setResetEmail(qEmail);
+        if (qOtp)   setResetOtp(qOtp);
+        setForgotStep('verify_otp');
+        setForgotOpen(true);
+      });
     }
   }, [searchParams]);
 

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Bell, UserCircle, LogOut, Menu, Radio } from "lucide-react";
+import { Bell, UserCircle, LogOut, Menu } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useSocket } from "../../context/SocketContext";

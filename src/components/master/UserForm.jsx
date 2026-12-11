@@ -34,15 +34,17 @@ export default function UserForm({ defaultValues, onSubmit, loading, isSelf = fa
 
   useEffect(() => {
     reset(defaultValues ?? {});
-    if (defaultValues?.profile_image) {
-      setPreviewUrl(getFileUrl(defaultValues.profile_image));
-      setRemovedPhoto(false);
-    } else {
-      setPreviewUrl(null);
-    }
-    setSelectedFile(null);
-    setCompressedSize(null);
-    setFileError('');
+    queueMicrotask(() => {
+      if (defaultValues?.profile_image) {
+        setPreviewUrl(getFileUrl(defaultValues.profile_image));
+        setRemovedPhoto(false);
+      } else {
+        setPreviewUrl(null);
+      }
+      setSelectedFile(null);
+      setCompressedSize(null);
+      setFileError('');
+    });
   }, [defaultValues, reset]);
 
   const handleFileChange = async (e) => {

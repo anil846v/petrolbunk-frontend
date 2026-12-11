@@ -69,7 +69,7 @@ export function SocketProvider({ children }) {
   }, []);
 
   return (
-    <SocketContext.Provider value={{ socket: socketRef.current, isConnected, lastEvent }}>
+    <SocketContext.Provider value={{ isConnected, lastEvent }}>
       {children}
     </SocketContext.Provider>
   );
